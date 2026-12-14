@@ -5,6 +5,7 @@ import { PlayerPortrait } from "../components/TeamShield";
 import { useAuth } from "../context/AuthContext";
 import type { League, Player } from "../types";
 import { formatRs } from "../utils/format";
+import { downloadPlayerResumePdf } from "../utils/pdfExport";
 
 const SPECIALTY_OPTIONS = ["Batsman", "Bowler", "Fielder", "Wicketkeeper", "All-Rounder"];
 
@@ -770,13 +771,16 @@ export function PlayersPage() {
                   <Eye className="h-3.5 w-3.5" />
                   Profile
                 </button>
-                <a
-                  href={`/api/players/${p.id}/resume.pdf`}
-                  className="inline-flex items-center gap-1 font-bold text-[#0B1A55] hover:underline"
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadPlayerResumePdf(p, leagues.find((l) => l.id === p.league_id) || null)
+                  }
+                  className="inline-flex items-center gap-1 font-bold text-[#0B1A55] hover:underline cursor-pointer"
                 >
                   <FileText className="h-3.5 w-3.5" />
                   Resume PDF
-                </a>
+                </button>
               </div>
 
               {canManage && (
@@ -942,13 +946,19 @@ export function PlayersPage() {
               )}
 
               <div className="flex flex-wrap justify-between gap-2 border-t border-[#D8DDE8] pt-4">
-                <a
-                  href={`/api/players/${selectedProfile.id}/resume.pdf`}
-                  className="inline-flex items-center gap-2 bg-[#070F33] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#F2B84B]"
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadPlayerResumePdf(
+                      selectedProfile,
+                      leagues.find((l) => l.id === selectedProfile.league_id) || null
+                    )
+                  }
+                  className="inline-flex items-center gap-2 bg-[#070F33] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#F2B84B] cursor-pointer"
                 >
                   <FileText className="h-4 w-4" />
                   Download Career Resume PDF
-                </a>
+                </button>
                 <button
                   type="button"
                   onClick={() => setSelectedProfile(null)}

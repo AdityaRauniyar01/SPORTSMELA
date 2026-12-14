@@ -13,8 +13,9 @@ import {
 import { apiFetch } from "../api/client";
 import { TeamShield } from "../components/TeamShield";
 import { useAuth } from "../context/AuthContext";
-import type { League, Team, User } from "../types";
+import type { League, Player, Team, User } from "../types";
 import { formatRs, roleLabel } from "../utils/format";
+import { downloadPlayerResumePdf } from "../utils/pdfExport";
 
 interface AdminOverview {
   total_users: number;
@@ -270,6 +271,21 @@ export function AdminPanelPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await apiFetch<{ seeded: boolean }>("/admin/seed", { method: "POST" });
+                setNotice(
+                  res.seeded
+                    ? "Seeded TBCCL Season 3, PPTL & NNTC demo data into Cloud Firestore."
+                    : "Cloud Firestore already contains league data."
+                );
+                loadAll();
+              }}
+              className="border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white cursor-pointer"
+            >
+              Seed Demo Data
+            </button>
             <Link
               to="/leagues"
               className="bg-[#F2B84B] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1a1405]"
@@ -738,13 +754,14 @@ export function AdminPanelPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <a
-                      href={`/api/players/${p.id}/resume.pdf`}
-                      className="inline-flex items-center gap-1 border border-[#D8DDE8] px-3 py-1.5 text-xs font-bold text-[#0B1A55]"
+                    <button
+                      type="button"
+                      onClick={() => downloadPlayerResumePdf(p as unknown as Player)}
+                      className="inline-flex items-center gap-1 border border-[#D8DDE8] px-3 py-1.5 text-xs font-bold text-[#0B1A55] cursor-pointer"
                     >
                       <FileText className="h-3.5 w-3.5" />
                       Resume PDF
-                    </a>
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleModeratePlayer(p.id, "approved")}

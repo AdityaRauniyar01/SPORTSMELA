@@ -5,7 +5,9 @@ import { BroadcastStage } from "../components/BroadcastStage";
 import { TeamShield } from "../components/TeamShield";
 import { useAuth } from "../context/AuthContext";
 import { useAuctionStream } from "../hooks/useAuctionStream";
+import type { Player } from "../types";
 import { formatRs } from "../utils/format";
+import { downloadPlayerResumePdf } from "../utils/pdfExport";
 
 export function LiveAuctionSpectatorPage() {
   const { leagueId } = useParams();
@@ -152,13 +154,14 @@ export function LiveAuctionSpectatorPage() {
                     <b className="font-display text-lg font-bold text-[#070F33]">
                       {formatRs(p.sold_price)}
                     </b>
-                    <a
-                      href={`/api/players/${p.id}/resume.pdf`}
-                      className="border border-[#D8DDE8] px-1.5 py-0.5 text-[10px] font-bold text-[#0B1A55] hover:bg-slate-50"
+                    <button
+                      type="button"
+                      onClick={() => downloadPlayerResumePdf(p as unknown as Player)}
+                      className="border border-[#D8DDE8] px-1.5 py-0.5 text-[10px] font-bold text-[#0B1A55] hover:bg-slate-50 cursor-pointer"
                       title="Download Career Resume PDF"
                     >
                       PDF
-                    </a>
+                    </button>
                   </div>
                 </div>
               ))}

@@ -16,7 +16,7 @@ export function AuctionControlRoomPage() {
   const { user, loading: authLoading } = useAuth();
   const stageRef = useRef<HTMLDivElement | null>(null);
 
-  const { snapshot, setSnapshot, loading, error, wsConnected } = useAuctionStream(id);
+  const { snapshot, setSnapshot, loading, error, wsConnected } = useAuctionStream(id, true);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);

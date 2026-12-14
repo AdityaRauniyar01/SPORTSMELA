@@ -5,6 +5,11 @@ import { apiFetch } from "../api/client";
 import { TeamShield } from "../components/TeamShield";
 import type { League } from "../types";
 import { formatRs } from "../utils/format";
+import {
+  downloadLeagueReportCsv,
+  downloadLeagueReportPdf,
+  type AuctionReportPayload,
+} from "../utils/pdfExport";
 
 interface ReportData {
   league: {
@@ -120,20 +125,28 @@ export function AuctionHistoryPage() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <a
-                  href={`/api/reports/${lg.id}/csv`}
-                  className="inline-flex items-center gap-1.5 border border-[#D8DDE8] bg-[#F3F5F9] px-3 py-2 text-xs font-bold text-slate-800"
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const rep = await apiFetch<AuctionReportPayload>(`/reports/${lg.id}`);
+                    downloadLeagueReportCsv(rep);
+                  }}
+                  className="inline-flex items-center gap-1.5 border border-[#D8DDE8] bg-[#F3F5F9] px-3 py-2 text-xs font-bold text-slate-800 cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
                   CSV
-                </a>
-                <a
-                  href={`/api/reports/${lg.id}/pdf`}
-                  className="inline-flex items-center gap-1.5 border border-[#D8DDE8] bg-[#F3F5F9] px-3 py-2 text-xs font-bold text-slate-800"
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const rep = await apiFetch<AuctionReportPayload>(`/reports/${lg.id}`);
+                    downloadLeagueReportPdf(rep);
+                  }}
+                  className="inline-flex items-center gap-1.5 border border-[#D8DDE8] bg-[#F3F5F9] px-3 py-2 text-xs font-bold text-slate-800 cursor-pointer"
                 >
                   <FileText className="h-3.5 w-3.5" />
                   PDF
-                </a>
+                </button>
                 <Link
                   to={`/leagues/${lg.id}/reports`}
                   className="bg-[#070F33] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#F2B84B]"
@@ -185,20 +198,22 @@ export function LeagueReportPage() {
         </div>
 
         <div className="flex flex-wrap gap-2.5">
-          <a
-            href={`/api/reports/${leagueId}/csv`}
-            className="inline-flex items-center gap-1.5 border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white"
+          <button
+            type="button"
+            onClick={() => downloadLeagueReportCsv(report)}
+            className="inline-flex items-center gap-1.5 border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white cursor-pointer"
           >
             <Download className="h-4 w-4" />
             Export CSV
-          </a>
-          <a
-            href={`/api/reports/${leagueId}/pdf`}
-            className="inline-flex items-center gap-1.5 bg-[#F2B84B] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1a1405]"
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadLeagueReportPdf(report)}
+            className="inline-flex items-center gap-1.5 bg-[#F2B84B] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1a1405] cursor-pointer"
           >
             <FileText className="h-4 w-4" />
             Export PDF
-          </a>
+          </button>
         </div>
       </div>
 

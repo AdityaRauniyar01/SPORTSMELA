@@ -1,0 +1,38 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "teams",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "league_id", "order": "ASCENDING" },
+        { "fieldPath": "paddle_number", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "players",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "league_id", "order": "ASCENDING" },
+        { "fieldPath": "player_number", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "bids",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "league_id", "order": "ASCENDING" },
+        { "fieldPath": "player_id", "order": "ASCENDING" },
+        { "fieldPath": "round_number", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "auction_logs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "league_id", "order": "ASCENDING" },
+        { "fieldPath": "created_at", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

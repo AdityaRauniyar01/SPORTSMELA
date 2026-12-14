@@ -5,6 +5,7 @@ import { PlayerPortrait, TeamShield } from "../components/TeamShield";
 import { useAuth } from "../context/AuthContext";
 import type { League, Player, Team } from "../types";
 import { formatRs } from "../utils/format";
+import { downloadPlayerResumePdf } from "../utils/pdfExport";
 
 export function LeagueDetailPage() {
   const { id } = useParams();
@@ -168,12 +169,13 @@ export function LeagueDetailPage() {
                       ? "UNSOLD"
                       : `Base ${formatRs(p.base_price)}`}
                   </span>
-                  <a
-                    href={`/api/players/${p.id}/resume.pdf`}
-                    className="text-[11px] font-bold text-[#0B1A55] hover:underline"
+                  <button
+                    type="button"
+                    onClick={() => downloadPlayerResumePdf(p, league)}
+                    className="text-[11px] font-bold text-[#0B1A55] hover:underline cursor-pointer"
                   >
                     Resume PDF
-                  </a>
+                  </button>
                 </div>
               </div>
             </div>

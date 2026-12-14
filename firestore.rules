@@ -1,0 +1,753 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (Sportsmela Tennis-Ball Cricket Auction)
+    // ===============================================================
+    //
+    // Collection: users/{uid}
+    // Document ID: Firebase Auth UID
+    // Fields:
+    //   - uid: string (required, immutable, must equal {uid})
+    //   - full_name: string (required, 1..120 chars)
+    //   - email: string (required, valid email, 3..160 chars; immutable for non-super_admin)
+    //   - role: string (required, enum: super_admin | league_organiser | auctioneer | team_owner | spectator; immutable for non-super_admin)
+    //   - is_active: bool (required; must be true on self-register; immutable for non-super_admin)
+    //   - created_at: timestamp | ISO-8601 string (required, immutable)
+    //
+    // Collection: leagues/{leagueId}
+    // Document ID: leagueId (string or numeric string)
+    // Fields:
+    //   - id: int | string (optional, immutable)
+    //   - name: string (required, 1..180 chars)
+    //   - short_code: string (required, 1..16 chars)
+    //   - season: string (optional, 1..40 chars)
+    //   - logo_url: string | null (optional, valid http(s) URL or /uploads/ path, <= 400 chars)
+    //   - location: string (optional, <= 160 chars)
+    //   - description: string (optional, <= 2000 chars)
+    //   - status: string (required, enum: draft | upcoming | live | completed)
+    //   - num_teams: int (optional, 2..100)
+    //   - num_players: int (optional, 1..2000)
+    //   - auction_date: string (optional, <= 24 chars)
+    //   - auction_time: string (optional, <= 16 chars)
+    //   - team_purse: int (required, > 0)
+    //   - base_price: int (required, > 0)
+    //   - max_squad_size: int (required, 1..50)
+    //   - min_squad_size: int (required, 1..50, <= max_squad_size)
+    //   - icon_players_per_team: int (required, 0..20)
+    //   - min_icon_price: int (required, >= 0)
+    //   - reserve_icon_purse: bool (required)
+    //   - icon_selection_mode: string (required, enum: A | B)
+    //   - bid_increments: list of {up_to: int|null, increment: int>0} (optional, 1..10 items)
+    //   - countdown_seconds: int (required, 3..300)
+    //   - accelerated_countdown_seconds: int (required, 3..300)
+    //   - auction_format: string (optional, <= 64 chars)
+    //   - organiser_uid: string | null (optional, immutable for non-super_admin)
+    //   - auctioneer_uid: string | null (optional)
+    //   - team_count, player_count, sold_count: int (optional, 0..2000)
+    //   - created_at: timestamp | ISO-8601 string (optional, immutable)
+    //   - updated_at: timestamp | ISO-8601 string (optional)
+    //
+    // Collection: teams/{teamId}
+    // Document ID: teamId
+    // Fields:
+    //   - id: int | string (optional, immutable)
+    //   - league_id: int | string (required, immutable)
+    //   - name: string (required, 1..120 chars)
+    //   - short_code: string (required, 1..12 chars)
+    //   - color: string (required, 1..24 chars)
+    //   - logo_url: string | null (optional, <= 400 chars)
+    //   - owner_name: string (required, 0..120 chars)
+    //   - owner_uid: string | null (optional)
+    //   - paddle_number: int (required, 1..200)
+    //   - initial_purse: int (required, > 0)
+    //   - remaining_purse: int (required, 0..initial_purse)
+    //   - max_squad_size: int (required, 1..50)
+    //   - icon_count: int (required, 0..20)
+    //   - squad_count: int (optional, 0..50)
+    //   - total_spent, icon_reserve_held, max_bid_allowed: int (optional, >= 0)
+    //   - created_at: timestamp | ISO-8601 string (optional, immutable)
+    //   - updated_at: timestamp | ISO-8601 string (optional)
+    //
+    // Collection: players/{playerId}
+    // Document ID: playerId
+    // Fields:
+    //   - id: int | string (optional, immutable)
+    //   - league_id: int | string (required, immutable)
+    //   - player_number: int (optional, 0..100000)
+    //   - full_name: string (required, 1..140 chars)
+    //   - photo_url: string | null (optional, <= 400 chars)
+    //   - age: int | null (optional, 10..80)
+    //   - city: string (optional, <= 100 chars)
+    //   - batting_style, bowling_style: string (optional, <= 60 chars)
+    //   - playing_role: string (required, 1..60 chars)
+    //   - specialties: list of string (optional, 1..5 items in allowed set)
+    //   - previous_teams: string (optional, <= 500 chars)
+    //   - experience: string (optional, <= 80 chars)
+    //   - category: string (optional, <= 40 chars)
+    //   - base_price: int (required, > 0)
+    //   - registration_status: string (required, enum: pending | approved | rejected)
+    //   - matches_played, total_runs, total_wickets, fielding_dismissals: int (optional, >= 0)
+    //   - highest_score, best_bowling: string (optional, <= 24 chars)
+    //   - major_tournaments_won: string (optional, <= 1000 chars)
+    //   - career_achievements: string (optional, <= 2000 chars)
+    //   - career_bio: string (optional, <= 3000 chars)
+    //   - auction_status: string (required, enum: pool | live | sold | icon | unsold)
+    //   - sold_price: int (required, >= 0)
+    //   - team_id: int | string | null (required, nullable)
+    //   - team_name, team_short_code, team_color: string | null (optional)
+    //   - auction_round: int (optional, 1..20)
+    //   - registered_by_uid: string | null (optional, immutable)
+    //   - created_at: timestamp | ISO-8601 string (optional, immutable)
+    //   - updated_at: timestamp | ISO-8601 string (optional)
+    //
+    // Collection: auction_sessions/{leagueId}
+    // Document ID: leagueId
+    // Fields:
+    //   - league_id: int | string (optional)
+    //   - status: string (required, enum: not_started | live | paused | between_players | completed)
+    //   - current_round: int (required, 1..20)
+    //   - queue: list (optional, <= 2000 items)
+    //   - queue_index, queue_length, pool_remaining, unsold_count, sold_count: int (optional, 0..2000)
+    //   - current_player_id, leading_team_id, highest_bid_player_id: int | string | null (optional)
+    //   - current_bid: int (required, >= 0)
+    //   - next_bid, highest_bid_amount, highest_cap, total_spent: int (optional, >= 0)
+    //   - countdown_remaining: int (required, 0..600)
+    //   - countdown_total: int (optional, 0..600)
+    //   - accelerated_mode: bool (required)
+    //   - auto_next: bool (optional)
+    //   - leading_team, last_event: map | null (optional, strict allowed keys)
+    //   - updated_at: timestamp | ISO-8601 string (optional)
+    //
+    // Collection: bids/{bidId}
+    // Document ID: bidId
+    // Fields:
+    //   - id, league_id, player_id, team_id: int | string (required except id)
+    //   - team_name, team_short_code, team_color: string (optional)
+    //   - round_number: int (required, 1..20)
+    //   - amount: int (required, > 0)
+    //   - is_undone: bool (required)
+    //   - placed_by_uid: string | null (optional)
+    //   - placed_by_user_id: int | string | null (optional)
+    //   - created_at: timestamp | ISO-8601 string (required, immutable)
+    //
+    // Collection: auction_logs/{logId}
+    // Document ID: logId
+    // Fields:
+    //   - id: int | string (optional)
+    //   - league_id: int | string (required)
+    //   - event_type: string (required, 1..24 chars)
+    //   - message: string (required, 1..400 chars)
+    //   - payload: map | null (optional, <= 15 keys)
+    //   - created_at: timestamp | ISO-8601 string (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function userProfileExists() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // If a user document exists, require is_active == true so deactivated
+    // accounts cannot continue acting on stale auth tokens.
+    function isUserActive() {
+      return !userProfileExists() || getUserProfile().is_active == true;
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() &&
+        isUserActive() && (
+          ('role' in request.auth.token && request.auth.token.role == role) ||
+          (userProfileExists() && getUserProfile().role == role)
+        );
+    }
+
+    function isSuperAdmin() {
+      return hasRole('super_admin');
+    }
+
+    function isLeagueOrganiser() {
+      return hasRole('league_organiser');
+    }
+
+    function isAuctioneer() {
+      return hasRole('auctioneer');
+    }
+
+    function isAuctionStaff() {
+      return isSuperAdmin() || isLeagueOrganiser() || isAuctioneer();
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 160 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() >= 10 &&
+        dateStr.size() <= 40 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isValidTimestampOrDate(val) {
+      return val is timestamp || isValidDateString(val);
+    }
+
+    function isValidUrlOrUploadPath(url) {
+      return url is string &&
+        url.size() >= 1 &&
+        url.size() <= 400 &&
+        (url.matches("^https://.*") ||
+         url.matches("^http://.*") ||
+         url.matches("^/uploads/[a-zA-Z0-9._/-]+$"));
+    }
+
+    function isValidId(val) {
+      return (val is int && val > 0) ||
+        (val is string && val.size() >= 1 && val.size() <= 128);
+    }
+
+    function isNullableId(val) {
+      return val == null || isValidId(val);
+    }
+
+    function isNullableUid(val) {
+      return val == null || (val is string && val.size() >= 1 && val.size() <= 128);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidIntRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, uid) {
+      let allowed = ['uid', 'full_name', 'email', 'role', 'is_active', 'created_at'];
+      let validRoles = ['super_admin', 'league_organiser', 'auctioneer', 'team_owner', 'spectator'];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, allowed) &&
+        isValidString(uid, 1, 128) &&
+        data.uid is string && data.uid == uid &&
+        isValidString(data.full_name, 1, 120) &&
+        isValidEmail(data.email) &&
+        data.role is string && data.role in validRoles &&
+        data.is_active is bool &&
+        isValidTimestampOrDate(data.created_at);
+    }
+
+    function isValidBidIncrementTier(tier) {
+      return tier is map &&
+        tier.keys().hasAll(['up_to', 'increment']) &&
+        tier.keys().hasOnly(['up_to', 'increment']) &&
+        (tier.up_to == null || isValidIntRange(tier.up_to, 1, 1000000000)) &&
+        isValidIntRange(tier.increment, 1, 100000000);
+    }
+
+    function isValidLeague(data) {
+      let required = [
+        'name', 'short_code', 'status', 'team_purse', 'base_price',
+        'max_squad_size', 'min_squad_size', 'icon_players_per_team',
+        'min_icon_price', 'reserve_icon_purse', 'icon_selection_mode',
+        'countdown_seconds', 'accelerated_countdown_seconds'
+      ];
+      let allowed = [
+        'id', 'name', 'short_code', 'season', 'logo_url', 'location',
+        'description', 'status', 'num_teams', 'num_players', 'auction_date',
+        'auction_time', 'team_purse', 'base_price', 'max_squad_size',
+        'min_squad_size', 'icon_players_per_team', 'min_icon_price',
+        'reserve_icon_purse', 'icon_selection_mode', 'bid_increments',
+        'countdown_seconds', 'accelerated_countdown_seconds', 'auction_format',
+        'organiser_uid', 'auctioneer_uid', 'team_count', 'player_count',
+        'sold_count', 'created_at', 'updated_at'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        (!('id' in data) || isValidId(data.id)) &&
+        isValidString(data.name, 1, 180) &&
+        isValidString(data.short_code, 1, 16) &&
+        (!('season' in data) || isValidString(data.season, 1, 40)) &&
+        (!('logo_url' in data) || data.logo_url == null || isValidUrlOrUploadPath(data.logo_url)) &&
+        (!('location' in data) || isValidString(data.location, 0, 160)) &&
+        (!('description' in data) || isValidString(data.description, 0, 2000)) &&
+        data.status in ['draft', 'upcoming', 'live', 'completed'] &&
+        (!('num_teams' in data) || isValidIntRange(data.num_teams, 2, 100)) &&
+        (!('num_players' in data) || isValidIntRange(data.num_players, 1, 2000)) &&
+        (!('auction_date' in data) || isValidString(data.auction_date, 0, 24)) &&
+        (!('auction_time' in data) || isValidString(data.auction_time, 0, 16)) &&
+        isValidIntRange(data.team_purse, 1, 1000000000) &&
+        isValidIntRange(data.base_price, 1, 100000000) &&
+        isValidIntRange(data.max_squad_size, 1, 50) &&
+        isValidIntRange(data.min_squad_size, 1, 50) &&
+        data.min_squad_size <= data.max_squad_size &&
+        isValidIntRange(data.icon_players_per_team, 0, 20) &&
+        isValidIntRange(data.min_icon_price, 0, 100000000) &&
+        data.reserve_icon_purse is bool &&
+        data.icon_selection_mode in ['A', 'B'] &&
+        (!('bid_increments' in data) || (
+          data.bid_increments is list &&
+          data.bid_increments.size() >= 1 &&
+          data.bid_increments.size() <= 10 &&
+          isValidBidIncrementTier(data.bid_increments[0])
+        )) &&
+        isValidIntRange(data.countdown_seconds, 3, 300) &&
+        isValidIntRange(data.accelerated_countdown_seconds, 3, 300) &&
+        (!('auction_format' in data) || isValidString(data.auction_format, 1, 64)) &&
+        (!('organiser_uid' in data) || isNullableUid(data.organiser_uid)) &&
+        (!('auctioneer_uid' in data) || isNullableUid(data.auctioneer_uid)) &&
+        (!('team_count' in data) || isValidIntRange(data.team_count, 0, 2000)) &&
+        (!('player_count' in data) || isValidIntRange(data.player_count, 0, 2000)) &&
+        (!('sold_count' in data) || isValidIntRange(data.sold_count, 0, 2000)) &&
+        (!('created_at' in data) || isValidTimestampOrDate(data.created_at)) &&
+        (!('updated_at' in data) || isValidTimestampOrDate(data.updated_at));
+    }
+
+    function isValidTeam(data) {
+      let required = [
+        'league_id', 'name', 'short_code', 'color', 'owner_name',
+        'paddle_number', 'initial_purse', 'remaining_purse',
+        'max_squad_size', 'icon_count'
+      ];
+      let allowed = [
+        'id', 'league_id', 'name', 'short_code', 'color', 'logo_url',
+        'owner_name', 'owner_uid', 'paddle_number', 'initial_purse',
+        'remaining_purse', 'max_squad_size', 'icon_count', 'squad_count',
+        'total_spent', 'icon_reserve_held', 'max_bid_allowed',
+        'created_at', 'updated_at'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        (!('id' in data) || isValidId(data.id)) &&
+        isValidId(data.league_id) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.short_code, 1, 12) &&
+        isValidString(data.color, 1, 24) &&
+        (!('logo_url' in data) || data.logo_url == null || isValidUrlOrUploadPath(data.logo_url)) &&
+        isValidString(data.owner_name, 0, 120) &&
+        (!('owner_uid' in data) || isNullableUid(data.owner_uid)) &&
+        isValidIntRange(data.paddle_number, 1, 200) &&
+        isValidIntRange(data.initial_purse, 1, 1000000000) &&
+        isValidIntRange(data.remaining_purse, 0, data.initial_purse) &&
+        isValidIntRange(data.max_squad_size, 1, 50) &&
+        isValidIntRange(data.icon_count, 0, 20) &&
+        (!('squad_count' in data) || isValidIntRange(data.squad_count, 0, 50)) &&
+        (!('total_spent' in data) || isValidIntRange(data.total_spent, 0, 1000000000)) &&
+        (!('icon_reserve_held' in data) || isValidIntRange(data.icon_reserve_held, 0, 1000000000)) &&
+        (!('max_bid_allowed' in data) || isValidIntRange(data.max_bid_allowed, 0, 1000000000)) &&
+        (!('created_at' in data) || isValidTimestampOrDate(data.created_at)) &&
+        (!('updated_at' in data) || isValidTimestampOrDate(data.updated_at));
+    }
+
+    function isValidPlayer(data) {
+      let required = [
+        'league_id', 'full_name', 'playing_role', 'base_price',
+        'registration_status', 'auction_status', 'sold_price', 'team_id'
+      ];
+      let allowed = [
+        'id', 'league_id', 'player_number', 'full_name', 'photo_url', 'age',
+        'city', 'batting_style', 'bowling_style', 'playing_role', 'specialties',
+        'previous_teams', 'experience', 'category', 'base_price',
+        'registration_status', 'matches_played', 'total_runs', 'total_wickets',
+        'fielding_dismissals', 'highest_score', 'best_bowling',
+        'major_tournaments_won', 'career_achievements', 'career_bio',
+        'auction_status', 'sold_price', 'team_id', 'team_name',
+        'team_short_code', 'team_color', 'auction_round',
+        'registered_by_uid', 'created_at', 'updated_at'
+      ];
+      let allowedSpecialties = ['Batsman', 'Bowler', 'Fielder', 'Wicketkeeper', 'All-Rounder'];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        (!('id' in data) || isValidId(data.id)) &&
+        isValidId(data.league_id) &&
+        (!('player_number' in data) || isValidIntRange(data.player_number, 0, 100000)) &&
+        isValidString(data.full_name, 1, 140) &&
+        (!('photo_url' in data) || data.photo_url == null || isValidUrlOrUploadPath(data.photo_url)) &&
+        (!('age' in data) || data.age == null || isValidIntRange(data.age, 10, 80)) &&
+        (!('city' in data) || isValidString(data.city, 0, 100)) &&
+        (!('batting_style' in data) || isValidString(data.batting_style, 0, 60)) &&
+        (!('bowling_style' in data) || isValidString(data.bowling_style, 0, 60)) &&
+        isValidString(data.playing_role, 1, 60) &&
+        (!('specialties' in data) || (
+          data.specialties is list &&
+          data.specialties.size() >= 1 &&
+          data.specialties.size() <= 5 &&
+          data.specialties.hasOnly(allowedSpecialties)
+        )) &&
+        (!('previous_teams' in data) || isValidString(data.previous_teams, 0, 500)) &&
+        (!('experience' in data) || isValidString(data.experience, 0, 80)) &&
+        (!('category' in data) || isValidString(data.category, 0, 40)) &&
+        isValidIntRange(data.base_price, 1, 100000000) &&
+        data.registration_status in ['pending', 'approved', 'rejected'] &&
+        (!('matches_played' in data) || isValidIntRange(data.matches_played, 0, 10000)) &&
+        (!('total_runs' in data) || isValidIntRange(data.total_runs, 0, 1000000)) &&
+        (!('total_wickets' in data) || isValidIntRange(data.total_wickets, 0, 100000)) &&
+        (!('fielding_dismissals' in data) || isValidIntRange(data.fielding_dismissals, 0, 100000)) &&
+        (!('highest_score' in data) || isValidString(data.highest_score, 0, 24)) &&
+        (!('best_bowling' in data) || isValidString(data.best_bowling, 0, 24)) &&
+        (!('major_tournaments_won' in data) || isValidString(data.major_tournaments_won, 0, 1000)) &&
+        (!('career_achievements' in data) || isValidString(data.career_achievements, 0, 2000)) &&
+        (!('career_bio' in data) || isValidString(data.career_bio, 0, 3000)) &&
+        data.auction_status in ['pool', 'live', 'sold', 'icon', 'unsold'] &&
+        isValidIntRange(data.sold_price, 0, 1000000000) &&
+        isNullableId(data.team_id) &&
+        (!('team_name' in data) || data.team_name == null || isValidString(data.team_name, 1, 120)) &&
+        (!('team_short_code' in data) || data.team_short_code == null || isValidString(data.team_short_code, 1, 12)) &&
+        (!('team_color' in data) || data.team_color == null || isValidString(data.team_color, 1, 24)) &&
+        (!('auction_round' in data) || isValidIntRange(data.auction_round, 1, 20)) &&
+        (!('registered_by_uid' in data) || isNullableUid(data.registered_by_uid)) &&
+        (!('created_at' in data) || isValidTimestampOrDate(data.created_at)) &&
+        (!('updated_at' in data) || isValidTimestampOrDate(data.updated_at));
+    }
+
+    function isValidLeadingTeamMap(lt) {
+      let keys = ['id', 'name', 'short_code', 'color', 'paddle_number', 'remaining_purse'];
+      return lt is map &&
+        lt.keys().hasAll(keys) &&
+        lt.keys().hasOnly(keys) &&
+        isValidId(lt.id) &&
+        isValidString(lt.name, 1, 120) &&
+        isValidString(lt.short_code, 1, 12) &&
+        isValidString(lt.color, 1, 24) &&
+        isValidIntRange(lt.paddle_number, 1, 200) &&
+        isValidIntRange(lt.remaining_purse, 0, 1000000000);
+    }
+
+    function isValidLastEventMap(ev) {
+      return ev is map &&
+        ev.keys().hasAll(['kind']) &&
+        ev.keys().hasOnly([
+          'kind', 'player_id', 'player_name', 'player_photo', 'player_number',
+          'team_id', 'team_name', 'team_short_code', 'team_color',
+          'price', 'base_multiple', 'is_record'
+        ]) &&
+        ev.kind is string &&
+        ev.kind in ['SOLD', 'UNSOLD', 'COMPLETE'] &&
+        (!('player_id' in ev) || isNullableId(ev.player_id)) &&
+        (!('player_name' in ev) || ev.player_name == null || isValidString(ev.player_name, 1, 140)) &&
+        (!('player_photo' in ev) || ev.player_photo == null || isValidUrlOrUploadPath(ev.player_photo)) &&
+        (!('player_number' in ev) || isValidIntRange(ev.player_number, 0, 100000)) &&
+        (!('team_id' in ev) || isNullableId(ev.team_id)) &&
+        (!('team_name' in ev) || ev.team_name == null || isValidString(ev.team_name, 1, 120)) &&
+        (!('team_short_code' in ev) || ev.team_short_code == null || isValidString(ev.team_short_code, 1, 12)) &&
+        (!('team_color' in ev) || ev.team_color == null || isValidString(ev.team_color, 1, 24)) &&
+        (!('price' in ev) || isValidIntRange(ev.price, 0, 1000000000)) &&
+        (!('base_multiple' in ev) || ev.base_multiple is number) &&
+        (!('is_record' in ev) || ev.is_record is bool);
+    }
+
+    function isValidAuctionSession(data) {
+      let required = [
+        'status', 'current_round', 'current_bid',
+        'countdown_remaining', 'accelerated_mode'
+      ];
+      let allowed = [
+        'league_id', 'status', 'current_round', 'queue', 'queue_index',
+        'queue_length', 'current_player_id', 'current_bid', 'next_bid',
+        'leading_team_id', 'leading_team', 'countdown_remaining',
+        'countdown_total', 'accelerated_mode', 'auto_next',
+        'highest_bid_amount', 'highest_bid_player_id', 'highest_cap',
+        'pool_remaining', 'unsold_count', 'sold_count', 'total_spent',
+        'last_event', 'updated_at'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        (!('league_id' in data) || isValidId(data.league_id)) &&
+        data.status in ['not_started', 'live', 'paused', 'between_players', 'completed'] &&
+        isValidIntRange(data.current_round, 1, 20) &&
+        (!('queue' in data) || (
+          data.queue is list &&
+          data.queue.size() <= 2000 &&
+          (data.queue.size() == 0 || isValidId(data.queue[0]))
+        )) &&
+        (!('queue_index' in data) || isValidIntRange(data.queue_index, 0, 2000)) &&
+        (!('queue_length' in data) || isValidIntRange(data.queue_length, 0, 2000)) &&
+        (!('current_player_id' in data) || isNullableId(data.current_player_id)) &&
+        isValidIntRange(data.current_bid, 0, 1000000000) &&
+        (!('next_bid' in data) || isValidIntRange(data.next_bid, 0, 1000000000)) &&
+        (!('leading_team_id' in data) || isNullableId(data.leading_team_id)) &&
+        (!('leading_team' in data) || data.leading_team == null || isValidLeadingTeamMap(data.leading_team)) &&
+        isValidIntRange(data.countdown_remaining, 0, 600) &&
+        (!('countdown_total' in data) || isValidIntRange(data.countdown_total, 0, 600)) &&
+        data.accelerated_mode is bool &&
+        (!('auto_next' in data) || data.auto_next is bool) &&
+        (!('highest_bid_amount' in data) || isValidIntRange(data.highest_bid_amount, 0, 1000000000)) &&
+        (!('highest_bid_player_id' in data) || isNullableId(data.highest_bid_player_id)) &&
+        (!('highest_cap' in data) || isValidIntRange(data.highest_cap, 0, 1000000000)) &&
+        (!('pool_remaining' in data) || isValidIntRange(data.pool_remaining, 0, 2000)) &&
+        (!('unsold_count' in data) || isValidIntRange(data.unsold_count, 0, 2000)) &&
+        (!('sold_count' in data) || isValidIntRange(data.sold_count, 0, 2000)) &&
+        (!('total_spent' in data) || isValidIntRange(data.total_spent, 0, 10000000000)) &&
+        (!('last_event' in data) || data.last_event == null || isValidLastEventMap(data.last_event)) &&
+        (!('updated_at' in data) || isValidTimestampOrDate(data.updated_at));
+    }
+
+    function isValidBid(data) {
+      let required = [
+        'league_id', 'player_id', 'team_id', 'round_number',
+        'amount', 'is_undone', 'created_at'
+      ];
+      let allowed = [
+        'id', 'league_id', 'player_id', 'team_id', 'team_name',
+        'team_short_code', 'team_color', 'round_number', 'amount',
+        'is_undone', 'placed_by_uid', 'placed_by_user_id', 'created_at'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        (!('id' in data) || isValidId(data.id)) &&
+        isValidId(data.league_id) &&
+        isValidId(data.player_id) &&
+        isValidId(data.team_id) &&
+        (!('team_name' in data) || isValidString(data.team_name, 1, 120)) &&
+        (!('team_short_code' in data) || isValidString(data.team_short_code, 1, 12)) &&
+        (!('team_color' in data) || isValidString(data.team_color, 1, 24)) &&
+        isValidIntRange(data.round_number, 1, 20) &&
+        isValidIntRange(data.amount, 1, 1000000000) &&
+        data.is_undone is bool &&
+        (!('placed_by_uid' in data) || isNullableUid(data.placed_by_uid)) &&
+        (!('placed_by_user_id' in data) || isNullableId(data.placed_by_user_id)) &&
+        isValidTimestampOrDate(data.created_at);
+    }
+
+    function isValidAuctionLog(data) {
+      let required = ['league_id', 'event_type', 'message', 'created_at'];
+      let allowed = ['id', 'league_id', 'event_type', 'message', 'payload', 'created_at'];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        (!('id' in data) || isValidId(data.id)) &&
+        isValidId(data.league_id) &&
+        isValidString(data.event_type, 1, 24) &&
+        isValidString(data.message, 1, 400) &&
+        (!('payload' in data) || data.payload == null || (data.payload is map && data.payload.keys().size() <= 15)) &&
+        isValidTimestampOrDate(data.created_at);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. users/{uid}
+    // Contains PII (email): strictly limit read to owner, super_admin, or league_organiser.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isSuperAdmin() || isLeagueOrganiser();
+
+      allow create: if isAuthenticated() &&
+        isValidUser(request.resource.data, uid) && (
+          isSuperAdmin() ||
+          (
+            isOwner(uid) &&
+            request.resource.data.role in ['spectator', 'team_owner', 'league_organiser', 'auctioneer'] &&
+            request.resource.data.is_active == true &&
+            (!('email' in request.auth.token) ||
+             request.auth.token.email == null ||
+             (request.auth.token.email is string && request.resource.data.email.lower() == request.auth.token.email.lower()))
+          )
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidUser(request.resource.data, uid) &&
+        areImmutableFieldsUnchanged(['uid', 'created_at']) && (
+          isSuperAdmin() ||
+          (
+            isOwner(uid) &&
+            isUserActive() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['full_name'])
+          )
+        );
+
+      allow delete: if isSuperAdmin();
+    }
+
+    // 2. leagues/{leagueId}
+    // Publicly readable for homepage & spectator browsing (no PII).
+    match /leagues/{leagueId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidLeague(request.resource.data) && (
+          isSuperAdmin() ||
+          (isLeagueOrganiser() &&
+           'organiser_uid' in request.resource.data &&
+           request.resource.data.organiser_uid == request.auth.uid)
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidLeague(request.resource.data) &&
+        areImmutableFieldsUnchanged(['id', 'created_at']) && (
+          isSuperAdmin() ||
+          (
+            isLeagueOrganiser() &&
+            'organiser_uid' in resource.data &&
+            resource.data.organiser_uid == request.auth.uid &&
+            areImmutableFieldsUnchanged(['organiser_uid'])
+          ) ||
+          (
+            isAuctioneer() &&
+            (!('auctioneer_uid' in resource.data) ||
+             resource.data.auctioneer_uid == null ||
+             resource.data.auctioneer_uid == request.auth.uid) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at']) &&
+            request.resource.data.status in ['live', 'completed']
+          )
+        );
+
+      allow delete: if isSuperAdmin() ||
+        (isLeagueOrganiser() &&
+         'organiser_uid' in resource.data &&
+         resource.data.organiser_uid == request.auth.uid);
+    }
+
+    // 3. teams/{teamId}
+    // Publicly readable for squad boards and live auction views (no PII).
+    match /teams/{teamId} {
+      allow read: if true;
+
+      allow create: if (isSuperAdmin() || isLeagueOrganiser()) &&
+        isValidTeam(request.resource.data);
+
+      allow update: if isAuthenticated() &&
+        isValidTeam(request.resource.data) &&
+        areImmutableFieldsUnchanged(['id', 'league_id', 'created_at']) && (
+          isSuperAdmin() ||
+          isLeagueOrganiser() ||
+          (
+            isAuctioneer() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'remaining_purse', 'icon_count', 'squad_count',
+              'total_spent', 'icon_reserve_held', 'max_bid_allowed', 'updated_at'
+            ])
+          )
+        );
+
+      allow delete: if isSuperAdmin() || isLeagueOrganiser();
+    }
+
+    // 4. players/{playerId}
+    // Publicly readable for player pool & spectator auction display (no PII).
+    match /players/{playerId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidPlayer(request.resource.data) && (
+          isSuperAdmin() ||
+          isLeagueOrganiser() ||
+          (
+            isUserActive() &&
+            request.resource.data.registration_status == 'pending' &&
+            request.resource.data.auction_status == 'pool' &&
+            request.resource.data.sold_price == 0 &&
+            request.resource.data.team_id == null &&
+            (!('team_name' in request.resource.data) || request.resource.data.team_name == null) &&
+            (!('team_short_code' in request.resource.data) || request.resource.data.team_short_code == null) &&
+            (!('team_color' in request.resource.data) || request.resource.data.team_color == null) &&
+            (!('registered_by_uid' in request.resource.data) || request.resource.data.registered_by_uid == request.auth.uid)
+          )
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidPlayer(request.resource.data) &&
+        areImmutableFieldsUnchanged(['id', 'league_id', 'registered_by_uid', 'created_at']) && (
+          isSuperAdmin() ||
+          isLeagueOrganiser() ||
+          (
+            isAuctioneer() &&
+            resource.data.registration_status == 'approved' &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'auction_status', 'sold_price', 'team_id',
+              'team_name', 'team_short_code', 'team_color',
+              'auction_round', 'photo_url', 'updated_at'
+            ])
+          )
+        );
+
+      allow delete: if (isSuperAdmin() || isLeagueOrganiser()) &&
+        !(resource.data.auction_status in ['sold', 'icon']);
+    }
+
+    // 5. auction_sessions/{leagueId}
+    // Publicly readable for real-time onSnapshot spectator broadcast.
+    match /auction_sessions/{leagueId} {
+      allow read: if true;
+
+      allow create: if isAuctionStaff() &&
+        isValidAuctionSession(request.resource.data);
+
+      allow update: if isAuctionStaff() &&
+        isValidAuctionSession(request.resource.data);
+
+      allow delete: if isAuctionStaff();
+    }
+
+    // 6. bids/{bidId}
+    // Publicly readable for bid ladder display.
+    match /bids/{bidId} {
+      allow read: if true;
+
+      allow create: if isAuctionStaff() &&
+        isValidBid(request.resource.data) &&
+        request.resource.data.is_undone == false;
+
+      allow update: if isAuctionStaff() &&
+        isValidBid(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_undone']) &&
+        areImmutableFieldsUnchanged(['id', 'league_id', 'player_id', 'team_id', 'round_number', 'amount', 'created_at']);
+
+      allow delete: if isAuctionStaff();
+    }
+
+    // 7. auction_logs/{logId}
+    // Publicly readable chronological audit & broadcast ticker; append-only.
+    match /auction_logs/{logId} {
+      allow read: if true;
+
+      allow create: if isAuctionStaff() &&
+        isValidAuctionLog(request.resource.data);
+
+      allow update: if false;
+
+      allow delete: if isAuctionStaff();
+    }
+
+    // Default deny for all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -12,8 +12,9 @@ import {
   Upload,
   FileText,
 } from "lucide-react";
-import type { AuctionSnapshot } from "../types";
+import type { AuctionSnapshot, Player } from "../types";
 import { formatRs } from "../utils/format";
+import { downloadPlayerResumePdf } from "../utils/pdfExport";
 import { TeamShield } from "./TeamShield";
 
 interface AuctionControlPanelProps {
@@ -456,13 +457,14 @@ export function AuctionControlPanel({
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="font-semibold text-slate-700">{statusLabel}</span>
-                      <a
-                        href={`/api/players/${p.id}/resume.pdf`}
+                      <button
+                        type="button"
+                        onClick={() => downloadPlayerResumePdf(p as unknown as Player)}
                         title={`Download ${p.full_name} Career Resume PDF`}
-                        className="text-slate-500 hover:text-[#070F33]"
+                        className="text-slate-500 hover:text-[#070F33] cursor-pointer"
                       >
                         <FileText className="h-3.5 w-3.5" />
-                      </a>
+                      </button>
                     </div>
                   </div>
                 );

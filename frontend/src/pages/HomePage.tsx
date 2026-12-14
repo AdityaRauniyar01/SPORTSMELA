@@ -169,8 +169,20 @@ export function HomePage() {
                   </div>
                 </div>
               ) : (
-                <div className="py-10 text-center text-sm text-slate-400">
-                  {loading ? "Loading league telemetry..." : "No leagues seeded yet."}
+                <div className="py-8 text-center text-sm text-slate-300 space-y-3">
+                  <p>
+                    {loading
+                      ? "Loading Firebase Firestore telemetry..."
+                      : "Firebase Firestore is connected! Sign in as Organiser or Admin to initialize the TBCCL Season 3 demo league."}
+                  </p>
+                  {!loading && (
+                    <Link
+                      to="/login"
+                      className="inline-block bg-[#F2B84B] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1a1405]"
+                    >
+                      Sign In to Initialize Data
+                    </Link>
+                  )}
                 </div>
               )}
             </div>

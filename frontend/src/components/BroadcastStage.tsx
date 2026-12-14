@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AuctionSnapshot, AuctionTeamRow } from "../types";
+import type { AuctionSnapshot, AuctionTeamRow, Player } from "../types";
 import { formatRs } from "../utils/format";
+import { downloadPlayerResumePdf } from "../utils/pdfExport";
 import { PlayerPortrait, TeamShield } from "./TeamShield";
 
 interface BroadcastStageProps {
@@ -225,14 +226,13 @@ export function BroadcastStage({
                 </span>
               )}
               {player && (
-                <a
-                  href={`/api/players/${player.id}/resume.pdf`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="border-l-[3px] border-[#f2b84b] bg-[#f2b84b]/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#f2b84b] hover:bg-[#f2b84b]/30"
+                <button
+                  type="button"
+                  onClick={() => downloadPlayerResumePdf(player as unknown as Player)}
+                  className="border-l-[3px] border-[#f2b84b] bg-[#f2b84b]/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#f2b84b] hover:bg-[#f2b84b]/30 cursor-pointer"
                 >
                   Career Resume PDF
-                </a>
+                </button>
               )}
             </div>
 

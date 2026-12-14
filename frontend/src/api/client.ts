@@ -1,3 +1,5 @@
+import { firebaseApiFetch } from "../services/firebaseApiRouter";
+
 const TOKEN_KEY = "sportsmela_token";
 
 export function getStoredToken(): string | null {
@@ -12,47 +14,9 @@ export function setStoredToken(token: string | null): void {
   }
 }
 
-export async function apiFetch<T>(
-  path: string,
-  options: RequestInit = {}
-): Promise<T> {
-  const token = getStoredToken();
-  const headers = new Headers(options.headers || {});
-  if (token && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-  if (!(options.body instanceof FormData) && options.body && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
-  }
-
-  const res = await fetch(`/api${path}`, {
-    ...options,
-    headers,
-  });
-
-  if (res.status === 204) {
-    return undefined as T;
-  }
-
-  const text = await res.text();
-  let data: unknown = null;
-  if (text) {
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = text;
-    }
-  }
-
-  if (!res.ok) {
-    const detail =
-      typeof data === "object" && data !== null && "detail" in data
-        ? String((data as { detail: unknown }).detail)
-        : `Request failed (${res.status})`;
-    throw new Error(detail);
-  }
-
-  return data as T;
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  // Primary backend: Firebase Cloud Firestore + Firebase Auth + Firebase Storage
+  return firebaseApiFetch<T>(path, options);
 }
 
 export function getAuctionWsUrl(leagueId: number): string {

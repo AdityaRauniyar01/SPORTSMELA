@@ -11,7 +11,7 @@ const DEMO_ACCOUNTS = [
 ];
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,6 +27,19 @@ export function LoginPage() {
       navigate("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await loginWithGoogle("league_organiser");
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google sign-in failed");
     } finally {
       setBusy(false);
     }
@@ -84,6 +97,15 @@ export function LoginPage() {
             className="w-full bg-[#070F33] py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#F2B84B] disabled:opacity-50 cursor-pointer"
           >
             {busy ? "Signing in..." : "Sign In"}
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleGoogle}
+            className="w-full border border-[#D8DDE8] bg-[#F3F5F9] py-2.5 text-xs font-bold uppercase tracking-wider text-[#070F33] hover:bg-slate-200 disabled:opacity-50 cursor-pointer"
+          >
+            Continue with Google (Firebase Auth)
           </button>
 
           <p className="text-xs text-slate-600">
