@@ -10,6 +10,7 @@ __pycache__/
 *.tsbuildinfo
 backend/uploads/*
 !backend/uploads/.gitkeep
+exports/
 
 # Node / Frontend
 node_modules/

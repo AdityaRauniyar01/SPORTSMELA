@@ -307,3 +307,13 @@ def test_admin_panel_user_governance_and_moderation(client: TestClient):
     assert logs.status_code == 200
     assert isinstance(logs.json(), list)
 
+    # Export ZIP & standalone HTML endpoints
+    zip_res = client.get("/api/export/project.zip")
+    assert zip_res.status_code == 200
+    assert zip_res.content.startswith(b"PK")
+
+    html_res = client.get("/api/export/standalone.html")
+    assert html_res.status_code == 200
+    assert b"__SPORTSMELA_STANDALONE__" in html_res.content
+    assert b"TBCCL" in html_res.content
+

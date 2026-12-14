@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, HashRouter, Route, Routes } from "react-router-dom";
 import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
 import { AuthProvider } from "./context/AuthContext";
@@ -18,9 +18,15 @@ import { TeamDashboardPage } from "./pages/TeamDashboardPage";
 import { TeamsPage } from "./pages/TeamsPage";
 
 export function App() {
+  const isStandalone =
+    typeof window !== "undefined" &&
+    (window.location.protocol === "file:" ||
+      Boolean((window as unknown as { __SPORTSMELA_STANDALONE__?: boolean }).__SPORTSMELA_STANDALONE__));
+  const Router = isStandalone ? HashRouter : BrowserRouter;
+
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <Router>
         <div className="min-h-screen flex flex-col">
           <Navbar />
           <main className="flex-1">
@@ -45,7 +51,7 @@ export function App() {
           </main>
           <Footer />
         </div>
-      </BrowserRouter>
+      </Router>
     </AuthProvider>
   );
 }

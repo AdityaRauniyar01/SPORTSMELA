@@ -1,15 +1,17 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect, text
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import Base, SessionLocal, engine, get_db
 from app.routers import admin, auction, auth, leagues, players, reports, teams
 from app.services.auction_engine import auction_engine
+from app.services.export_bundle import build_project_zip_bytes, build_standalone_html
 from app.services.seed import backfill_player_career_stats, seed_demo_data
 
 
@@ -79,6 +81,26 @@ app.include_router(auction.router)
 @app.get("/api/health")
 def health_check():
     return {"status": "ok", "service": "sportsmela-api"}
+
+
+@app.get("/api/export/project.zip")
+def download_project_zip():
+    content = build_project_zip_bytes()
+    return Response(
+        content=content,
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="sportsmela-fullstack.zip"'},
+    )
+
+
+@app.get("/api/export/standalone.html")
+def download_standalone_html(db: Session = Depends(get_db)):
+    html = build_standalone_html(db)
+    return Response(
+        content=html.encode("utf-8"),
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="sportsmela-standalone.html"'},
+    )
 
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"

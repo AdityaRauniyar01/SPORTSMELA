@@ -67,6 +67,16 @@ export function Footer() {
                   Create Organiser Account
                 </Link>
               </li>
+              <li>
+                <a href="/api/export/project.zip" className="text-[#F2B84B] hover:underline">
+                  Download Full Project (.zip)
+                </a>
+              </li>
+              <li>
+                <a href="/api/export/standalone.html" className="text-[#F2B84B] hover:underline">
+                  Download Standalone (.html)
+                </a>
+              </li>
             </ul>
           </div>
         </div>
