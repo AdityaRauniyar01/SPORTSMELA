@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #eceff5;
+  --pn: #ffffff;
+  --pn2: #f3f5f9;
+  --bd: #d8dde8;
+  --tx: #0f172a;
+  --mu: #5c677d;
+  --ok: #0f8a5f;
+  --no: #c93a40;
+  --gold: #f2b84b;
+  --navy: #070f33;
+  --navy-deep: #050a22;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--tx);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+}
+
+/* Broadcast Stage CSS faithfully evolved from TBCCL Season 3 reference */
+.broadcast-stage {
+  --gold: #f2b84b;
+  --cy: #38bdf8;
+  position: relative;
+  color: #ffffff;
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    radial-gradient(900px 420px at 78% -10%, rgba(56, 189, 248, 0.2), transparent 60%),
+    radial-gradient(700px 400px at 0 100%, rgba(242, 184, 75, 0.12), transparent 60%),
+    linear-gradient(165deg, #050a22, #0b1a55 55%, #070f33);
+  border: 1px solid #1d2c6b;
+  box-shadow: 0 20px 54px rgba(5, 10, 34, 0.42);
+}
+
+.broadcast-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.024) 0 2px,
+    transparent 2px 26px
+  );
+  pointer-events: none;
+}
+
+.clip-league-badge {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+}
+
+.clip-live-pill {
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.clip-portrait {
+  clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%, 0 14%);
+}
+
+.clip-leader {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+
+.clip-shield {
+  clip-path: polygon(50% 0, 100% 12%, 100% 62%, 50% 100%, 0 62%, 0 12%);
+}
+
+.clip-ticker-tag {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+@keyframes pulse-live {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.animate-pulse-live {
+  animation: pulse-live 1s infinite;
+}
+
+@keyframes flash-bid {
+  0% {
+    filter: brightness(2.1);
+  }
+  100% {
+    filter: none;
+  }
+}
+
+.animate-flash-bid {
+  animation: flash-bid 0.65s ease-out;
+}
+
+@keyframes stamp-pop {
+  from {
+    transform: scale(2.3) rotate(-6deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-stamp-pop {
+  animation: stamp-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translateY(580px) rotate(540deg);
+    opacity: 0.15;
+  }
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -14px;
+  width: 8px;
+  height: 14px;
+  animation: confetti-fall linear forwards;
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.marquee-track {
+  display: inline-block;
+  padding-left: 100%;
+  animation: marquee-scroll 34s linear infinite;
+}

@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sportsmela-postgres
+    environment:
+      POSTGRES_USER: sportsmela
+      POSTGRES_PASSWORD: sportsmela_secret
+      POSTGRES_DB: sportsmela
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sportsmela"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
